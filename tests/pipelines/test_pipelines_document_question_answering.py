@@ -190,18 +190,19 @@ class DocumentQuestionAnsweringPipelineTests(unittest.TestCase):
         outputs = dqa_pipeline(image=image, question=question, words=words, boxes=boxes, top_k=2)
         self.assertEqual(outputs, [])
 
-    # 	 TODO: Enable this once hf-internal-testing/tiny-random-donut is implemented
-    #    @require_torch
-    #    def test_small_model_pt_donut(self):
-    #        dqa_pipeline = pipeline("document-question-answering", model="hf-internal-testing/tiny-random-donut")
-    #        # dqa_pipeline = pipeline("document-question-answering", model="../tiny-random-donut")
-    #        image = "https://templates.invoicehome.com/invoice-template-us-neat-750px.png"
-    #        question = "How many cats are there?"
-    #
-    #        outputs = dqa_pipeline(image=image, question=question, top_k=2)
-    #        self.assertEqual(
-    #            nested_simplify(outputs, decimals=4), [{"score": 0.8799, "answer": "2"}, {"score": 0.296, "answer": "1"}]
-    #        )
+    @require_torch
+    @require_vision
+    def test_small_model_pt_donut(self):
+        dqa_pipeline = pipeline("document-question-answering", model="hf-internal-testing/tiny-random-donut")
+        image = "https://templates.invoicehome.com/invoice-template-us-neat-750px.png"
+        question = "How many cats are there?"
+
+        outputs = dqa_pipeline(image=image, question=question, top_k=2)
+        # Donut is a generative model, so the output format is different from extractive QA
+        # It returns a list with 'answer' key (no 'score', 'start', 'end')
+        self.assertIsInstance(outputs, list)
+        self.assertGreater(len(outputs), 0)
+        self.assertIn("answer", outputs[0])
 
     @slow
     @require_torch
